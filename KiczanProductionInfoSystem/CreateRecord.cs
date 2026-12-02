@@ -199,9 +199,7 @@ namespace KiczanProductionInfoSystem
                 }
                 catch (DatabaseQueryException dbEx)
                 {
-                    MessageBox.Show($"{dbEx.Message}\nDetails: {dbEx.InnerException?.Message}", "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                    labelRecordStatus.Text = "SYSTEM ERROR";
-                    labelRecordStatus.ForeColor = Color.Red;
+                    HandleDataBaseException(dbEx);
                 }
             }
             else
@@ -210,8 +208,19 @@ namespace KiczanProductionInfoSystem
             }
         }
 
-        //Event handler to Clear button.
+        //Event handler for Clear button.
         private void button2_Click(object sender, EventArgs e)
+        {
+            ResetUIToEmptyState();
+        }
+        //Event handle for Back to Menu button.
+        private void button3_Click(object sender, EventArgs e)
+        {
+            this.Close();
+        }
+
+        // Helper function to clear Failure/Reset Update UI state.
+        private void ResetUIToEmptyState()
         {
             operatorComboBox.SelectedIndex = -1;
             customerComboBox.SelectedIndex = -1;
@@ -242,11 +251,8 @@ namespace KiczanProductionInfoSystem
                 checkedListBox1.SetItemChecked(i, false);
             }
         }
-        //Event handle for Back to Menu button.
-        private void button3_Click(object sender, EventArgs e)
-        {
-            this.Close();
-        }
+
+        // Helper function to populate form selector boxes during intial empty state.
 
         private async void CreateRecord_Load(object sender, EventArgs e)
         {
@@ -287,13 +293,27 @@ namespace KiczanProductionInfoSystem
             }
             catch (DatabaseQueryException dbEx)
             {
-                MessageBox.Show($"{dbEx.Message}\nDetails: {dbEx.InnerException?.Message}", "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                HandleDataBaseException(dbEx);
             }
             finally
             {
                 operatorComboBox.Enabled = true;
                 customerComboBox.Enabled = true;
             }
+        }
+
+        //Helper function to set status label during system error.
+        private void SetStatusLabel(string text, Color color)
+        {
+            labelRecordStatus.Text = text;
+            labelRecordStatus.ForeColor = color;
+        }
+
+        //Helper function to handle DB Exceptions.
+        private void HandleDataBaseException(DatabaseQueryException dbEx)
+        {
+            MessageBox.Show($"{dbEx.Message}\nDetails: {dbEx.InnerException?.Message}", "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            SetStatusLabel("SYSTEM ERROR", Color.Red);
         }
     }
 }
