@@ -60,11 +60,6 @@ namespace KiczanProductionInfoSystem
             //Get the CUSTOMER_ID from customerComboBox
             int custID = Convert.ToInt32(customerComboBox.SelectedValue);
 
-            //validation flag
-            bool isValid = true;
-
-            string errorType = "";
-
             // Clear all error labels first
             labelPartNumberError.Text = "";
             labelQuantityError.Text = "";
@@ -74,7 +69,6 @@ namespace KiczanProductionInfoSystem
             labelCustomerError.Text = "";
             labelDateReceivedError.Text = "";
             labelDueDateError.Text = "";
-            string checkedOperations = "";
             errorProviderPartNumber.Clear();
             errorProviderOperator.Clear();
             errorProviderCustomer.Clear();
@@ -83,110 +77,8 @@ namespace KiczanProductionInfoSystem
             errorProvider2.Clear();
             errorProvider3.Clear();
 
-            //Customer validation.
-            string customerError = newDV.validateCustomerSelection(custID);
-            if (!string.IsNullOrEmpty(customerError))
-            {
-                labelCustomerError.Text = customerError;
-                errorProviderCustomer.SetError(customerComboBox, customerError);
-                isValid = false;
-            }
-
-            //Operator validation.
-            string operatorError = newDV.validateOperatorSelection(opID);
-            if (!string.IsNullOrEmpty(operatorError))
-            {
-                labelOperatorError.Text = operatorError;
-                errorProviderOperator.SetError(operatorComboBox, operatorError);
-                isValid = false;
-            }
-
-            //part number validation
-            if (!newDV.validatePartNumber(partNumber, out errorType))
-            {
-                if (errorType == "EMPTY_ERROR")
-                {
-                    string msg = "Part Number cannot be empty.\nPlease enter a part number.";
-                    labelPartNumberError.Text = msg;
-                    errorProviderPartNumber.SetError(textBoxPartNumber, msg);
-                    isValid = false;
-                }
-                else if (errorType == "WHITESPACE_ERROR")
-                {
-                    string msg = "Part Number cannot contain spaces.";
-                    labelPartNumberError.Text = msg;
-                    errorProviderPartNumber.SetError(textBoxPartNumber, msg);
-                    isValid = false;
-                }
-                else if (errorType == "SYMBOL_ERROR" || errorType == "INVALID_CHAR_ERROR")
-                {
-                    string msg = "Part Number can contain only letters,\nnumbers, and hyphens (-).";
-                    labelPartNumberError.Text = msg;
-                    errorProviderPartNumber.SetError(textBoxPartNumber, msg);
-                    isValid = false;
-                }
-            }
-
-            //quantity validation
-            string quantityError = newDV.validateQuantity(quantity);
-            if (!string.IsNullOrEmpty(quantityError))
-            {
-                labelQuantityError.Text = quantityError;
-                errorProvider1.SetError(textBoxQuantity, quantityError);
-                isValid = false;
-            }
-
-            //operations validation
-            if (checkedListBox1.CheckedItems.Count == 0)
-            {
-                string message = "Record not Complete!\nPlease select at least one operation.";
-                labelOperationsError.Text = message;
-                errorProvider2.SetError(checkedListBox1, message);
-                isValid = false;
-            }
-            else
-            {
-                // At least one item is checked, proceed
-                List<string> checkedItems = new List<string>();
-
-                foreach (var item in checkedListBox1.CheckedItems)
-                {
-                    checkedItems.Add(item.ToString());
-                    //save formated checklist options to pass as a paramater into insert statement
-                    checkedOperations = string.Join(", ", checkedItems);
-                }
-            }
-
-            //purchase order number validation
-            string poError = newDV.validatePurchaseOrderNumber(poNumber);
-            if (!string.IsNullOrEmpty(poError))
-            {
-                labelPOError.Text = poError;
-                errorProvider3.SetError(textBoxPO, poError);
-                isValid = false;
-            }
-
-            // date received validation
-            string dateReceivedError = newDV.validateDateReceived(dateReceived);
-            if (!string.IsNullOrEmpty(dateReceivedError))
-            {
-                labelDateReceivedError.Text = dateReceivedError;
-                errorProviderDateReceived.SetError(textBoxDateReceived, dateReceivedError);
-                isValid = false;
-            }
-
-            // due date validation
-            string dateDueError = newDV.validateDueDate(dateDue);
-
-            if (!string.IsNullOrEmpty(dateDueError))
-            {
-                labelDueDateError.Text = dateDueError;
-                errorProvider3.SetError(textboxDueDate, dateDueError);
-                isValid = false;
-            }
-
-            //final check before to comfirm
-            if (isValid)
+            // Final check to confirm before record insertion.
+            if (FormValidation(custID, opID, partNumber, poNumber, quantity, dateReceived, dateDue,  checkedListBox1, out string checkedOperations))
             {
                 DateTime parsedDateReceived = DateTime.ParseExact(dateReceived, "MM/dd/yyyy", CultureInfo.InvariantCulture);
                 DateTime parsedDueDate = DateTime.ParseExact(dateDue, "MM/dd/yyyy", CultureInfo.InvariantCulture);
@@ -195,7 +87,7 @@ namespace KiczanProductionInfoSystem
                 {
                     await newDAO.CreateRecord(custID, opID, partNumber, parsedDueDate, poNumber, quantity, checkedOperations, parsedDateReceived, 0);
 
-                    labelRecordStatus.Text = "Record Status: Record Successfully Created!";
+                    SetStatusLabel("Record Status: Record Successfully Created!", Color.Green);
                 }
                 catch (DatabaseQueryException dbEx)
                 {
@@ -204,19 +96,183 @@ namespace KiczanProductionInfoSystem
             }
             else
             {
-                labelRecordStatus.Text = "Record Status: Record Creation Error!";
+                SetStatusLabel("Record Status: Record Creation Error!", Color.Red);
             }
         }
-
+       
         //Event handler for Clear button.
         private void button2_Click(object sender, EventArgs e)
         {
             ResetUIToEmptyState();
         }
+
         //Event handle for Back to Menu button.
         private void button3_Click(object sender, EventArgs e)
         {
             this.Close();
+        }
+
+        //TO DO: Helper functions for form input validation for all user input fields.
+
+        // Helper function to validate customer entry.
+        private bool CustomerValidation(int customerID)
+        {
+            string customerError = newDV.validateCustomerSelection(customerID);
+
+            if (!string.IsNullOrEmpty(customerError))
+            {
+                labelCustomerError.Text = customerError;
+                errorProviderCustomer.SetError(customerComboBox, customerError);
+                return false;
+            }
+            return true;
+        }
+
+        // Helper function to validate operator entry.
+        private bool OperatorValidation(int operatorID)
+        {
+            string operatorError = newDV.validateOperatorSelection(operatorID);
+            if (!string.IsNullOrEmpty(operatorError))
+            {
+                labelOperatorError.Text = operatorError;
+                errorProviderOperator.SetError(operatorComboBox, operatorError);
+                return false;
+            }
+            return true;
+        }
+
+        // Helper function to validate part number entry.
+        private bool PartNumberValidation(string partNumber)
+        {
+            string errorType = "";
+
+            if (!newDV.validatePartNumber(partNumber, out errorType))
+            {
+                if (errorType == "EMPTY_ERROR")
+                {
+                    string msg = "Part Number cannot be empty.\nPlease enter a part number.";
+                    labelPartNumberError.Text = msg;
+                    errorProviderPartNumber.SetError(textBoxPartNumber, msg);
+                    return false;
+                }
+                else if (errorType == "WHITESPACE_ERROR")
+                {
+                    string msg = "Part Number cannot contain spaces.";
+                    labelPartNumberError.Text = msg;
+                    errorProviderPartNumber.SetError(textBoxPartNumber, msg);
+                    return false;
+                }
+                else if (errorType == "SYMBOL_ERROR" || errorType == "INVALID_CHAR_ERROR")
+                {
+                    string msg = "Part Number can contain only letters,\nnumbers, and hyphens (-).";
+                    labelPartNumberError.Text = msg;
+                    errorProviderPartNumber.SetError(textBoxPartNumber, msg);
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        // Helper function to validate purchase order number.
+        private bool PurchaseOrderValidation(string purchaseOrderNumber)
+        {
+            string poError = newDV.validatePurchaseOrderNumber(purchaseOrderNumber);
+            if (!string.IsNullOrEmpty(poError))
+            {
+                labelPOError.Text = poError;
+                errorProvider3.SetError(textBoxPO, poError);
+                return false;
+            }
+            return true;
+        }
+
+        // Helper function to validate quantity entry.
+        private bool QuantityValidation(string quantity)
+        {
+            string quantityError = newDV.validateQuantity(quantity);
+            if (!string.IsNullOrEmpty(quantityError))
+            {
+                labelQuantityError.Text = quantityError;
+                errorProvider1.SetError(textBoxQuantity, quantityError);
+                return false;
+            }
+            return true;
+        }
+
+        // Helper function to validate date received.
+        private bool DateReceivedValidation(string recDate)
+        {
+            string dateReceivedError = newDV.validateDateReceived(recDate);
+            if (!string.IsNullOrEmpty(dateReceivedError))
+            {
+                labelDateReceivedError.Text = dateReceivedError;
+                errorProviderDateReceived.SetError(textBoxDateReceived, dateReceivedError);
+                return false;
+            }
+            return true;
+        }
+
+        // Helper function to validate date due.
+        private bool DateDueValidation(string dueDate)
+        {
+            string dateDueError = newDV.validateDueDate(dueDate);
+
+            if (!string.IsNullOrEmpty(dateDueError))
+            {
+                labelDueDateError.Text = dateDueError;
+                errorProvider3.SetError(textboxDueDate, dateDueError);
+                return false;
+            }
+            return true;
+        }
+
+        // Helper function to validate selected operations.
+        private bool OperationsValidation(CheckedListBox selectedOps, out string checkedOperations)
+        {
+            List<string> checkedItems = new List<string>();
+
+            foreach (var item in selectedOps.CheckedItems)
+            {
+                checkedItems.Add(item.ToString());
+            }
+
+            checkedOperations = string.Join(", ", checkedItems);
+
+            string operationsError = newDV.validateOperations(checkedOperations);
+
+            if (!string.IsNullOrEmpty(operationsError))
+            {
+                labelOperationsError.Text = operationsError;
+                errorProvider2.SetError(selectedOps, operationsError);
+                return false;
+            }
+            return true;
+        }
+
+        // Helper function to run validation on all form elements using their respective validation functions.
+        private bool FormValidation(int customerID, int operatorID, string partNumber, string purchaseOrderNumber, string quantity, string recDate, string dueDate, CheckedListBox selectedOps, out string checkedOperations)
+        {
+            checkedOperations = "";
+
+            bool isValid = true;
+
+            if (!CustomerValidation(customerID)) isValid = false;
+
+            if (!OperatorValidation(operatorID)) isValid = false;
+
+            if (!PartNumberValidation(partNumber)) isValid = false;
+
+            if (!PurchaseOrderValidation(purchaseOrderNumber)) isValid = false;
+
+            if (!QuantityValidation(quantity)) isValid = false;
+
+            if (!DateDueValidation(dueDate)) isValid = false;
+
+            if (!DateReceivedValidation(recDate)) isValid = false;
+
+            if (!OperationsValidation(selectedOps, out checkedOperations)) isValid = false;
+
+            return isValid;
         }
 
         // Helper function to clear Failure/Reset Update UI state.
@@ -253,7 +309,6 @@ namespace KiczanProductionInfoSystem
         }
 
         // Helper function to populate form selector boxes during intial empty state.
-
         private async void CreateRecord_Load(object sender, EventArgs e)
         {
             try
@@ -261,34 +316,34 @@ namespace KiczanProductionInfoSystem
                 operatorComboBox.Enabled = false;
                 customerComboBox.Enabled = false;
 
-                //Set the operators List object to be populated with the list returned by GetOperators().
+                // Set the operators List object to be populated with the list returned by GetOperators().
                 operators = await newDAO.GetOperators();
 
-                //Set the customers List object to be populated with the list returned by GetCustomers().
+                // Set the customers List object to be populated with the list returned by GetCustomers().
                 customers = await newDAO.GetCustomers();
 
-                //Bind operatorComboBox datasource to the operators list.
+                // Bind operatorComboBox datasource to the operators list.
                 operatorComboBox.DataSource = operators;
 
-                //Bind customerComboBox datasource to the customers list.
+                // Bind customerComboBox datasource to the customers list.
                 customerComboBox.DataSource = customers;
 
-                //Set the display values for operatorComboBox.
+                // Set the display values for operatorComboBox.
                 operatorComboBox.DisplayMember = "OPERATOR_NAME";
 
-                //Set the stored values for operatorComboBox.
+                // Set the stored values for operatorComboBox.
                 operatorComboBox.ValueMember = "OPERATOR_ID";
 
-                //Set the display values for customerComboBox.
+                // Set the display values for customerComboBox.
                 customerComboBox.DisplayMember = "CUSTOMER_NAME";
 
-                //Set the stored values for customerComboBox.
+                // Set the stored values for customerComboBox.
                 customerComboBox.ValueMember = "CUSTOMER_ID";
 
-                //Set the initial value of operatorComboBox to empty.
+                // Set the initial value of operatorComboBox to empty.
                 operatorComboBox.SelectedIndex = -1;
 
-                //Set the initial value of customerComboBox to empty.
+                // Set the initial value of customerComboBox to empty.
                 customerComboBox.SelectedIndex = -1;
             }
             catch (DatabaseQueryException dbEx)
