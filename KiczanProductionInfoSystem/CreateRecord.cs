@@ -8,16 +8,16 @@ namespace KiczanProductionInfoSystem
 {
     internal partial class CreateRecord : Form
     {
-        //Create new DAO object for query.
+        // Create new DAO object for query.
         private DAO newDAO = new DAO();
 
-        //Create new DataValidation Object for input validation.
+        // Create new DataValidation Object for input validation.
         private DataValidation newDV = new DataValidation();
 
-        //List to hold operator names returned from function.
+        // List to hold operator names returned from function.
         private List<Operators> operators;
 
-        //List to hold customer names returned from function.
+        // List to hold customer names returned from function.
         private List<Customers> customers;
         internal CreateRecord()
         {
@@ -30,19 +30,14 @@ namespace KiczanProductionInfoSystem
             this.MaximizeBox = false;
             this.StartPosition = FormStartPosition.CenterScreen;
         }
-        //eventhandler for checkboxlist
-        private void checkedListBox1_SelectedIndexChanged(object sender, EventArgs e)
-        {
 
-        }
-
-        //eventhandler for create record button
+        // EventHandler for create record button
         private async void button1_Click(object sender, EventArgs e)
         {
-            //Get part number value
+            // Get part number value
             string partNumber = textBoxPartNumber.Text;
 
-            //Get quantity value from textBox1
+            // Get quantity value from textBox1
             string quantity = textBoxQuantity.Text;
 
             // Get Date Received value
@@ -54,10 +49,10 @@ namespace KiczanProductionInfoSystem
             // Get purchase order number value from textBoxPO
             string poNumber = textBoxPO.Text;
 
-            //Get OPERATOR_ID from operatorComboBox
+            // Get OPERATOR_ID from operatorComboBox
             int opID = Convert.ToInt32(operatorComboBox.SelectedValue);
 
-            //Get the CUSTOMER_ID from customerComboBox
+            // Get the CUSTOMER_ID from customerComboBox
             int custID = Convert.ToInt32(customerComboBox.SelectedValue);
 
             // Clear all error labels first
@@ -100,19 +95,17 @@ namespace KiczanProductionInfoSystem
             }
         }
        
-        //Event handler for Clear button.
+        // Event handler for Clear button.
         private void button2_Click(object sender, EventArgs e)
         {
             ResetUIToEmptyState();
         }
 
-        //Event handle for Back to Menu button.
+        // Event handler for Back to Menu button.
         private void button3_Click(object sender, EventArgs e)
         {
             this.Close();
         }
-
-        //TO DO: Helper functions for form input validation for all user input fields.
 
         // Helper function to validate customer entry.
         private bool CustomerValidation(int customerID)
@@ -357,14 +350,14 @@ namespace KiczanProductionInfoSystem
             }
         }
 
-        //Helper function to set status label during system error.
+        // Helper function to set status label during system error.
         private void SetStatusLabel(string text, Color color)
         {
             labelRecordStatus.Text = text;
             labelRecordStatus.ForeColor = color;
         }
 
-        //Helper function to handle DB Exceptions.
+        // Helper function to handle DB Exceptions.
         private void HandleDataBaseException(DatabaseQueryException dbEx)
         {
             MessageBox.Show($"{dbEx.Message}\nDetails: {dbEx.InnerException?.Message}", "Database Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
