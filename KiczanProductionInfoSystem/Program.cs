@@ -1,5 +1,6 @@
 ﻿using System;
 using System.IO;
+using System.Security.Principal;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 
@@ -51,8 +52,13 @@ namespace KiczanProductionInfoSystem
 
                     DAO newDAO = new DAO();
 
-                    //Get the current OS username.
-                    string userName = Environment.UserName;
+                    //Get the current OS username. Asks the Windows kernel directly.
+                    string fullIdentity = WindowsIdentity.GetCurrent().Name;
+                    
+                    //Separate username from domain prefix.
+                    string userName = fullIdentity.Contains('\\')
+                        ? fullIdentity.Split('\\')[1]
+                        : fullIdentity;
 
                     //Initialize a Users object to the returned object from getUserInfo().
                     currentUser = newDAO.getUserInfo(userName);
